@@ -27,6 +27,13 @@ In `index.html`, set the meta tag (or leave default for local Docker full stack)
 
 When Nginx proxies `/api/` to the backend, the browser can use a relative base URL if you configure the meta tag accordingly.
 
+## Sign-in URLs
+
+- Members: `/` (member sign-in and registration)
+- Administrators: `/#/admin-login` (sign-in only)
+
+Both routes use the same backend authentication endpoint. The frontend directs each role to its matching sign-in route; backend authorization protects admin data.
+
 ## Run with Docker
 
 ```bash

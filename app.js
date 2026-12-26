@@ -135,10 +135,14 @@
       function setAuthMode(mode, updateHash=true) {
         authMode = mode === "register" ? "register" : "login";
         const register=authMode==="register";
+        const adminLogin=window.location.hash==="#/admin-login";
         $("#authRegisterFields").classList.toggle("hidden",!register);
         $("#authRegisterFields").setAttribute("aria-hidden",String(!register));
         $("#authConfirmField").classList.toggle("hidden",!register);
         $("#authConfirmField").setAttribute("aria-hidden",String(!register));
+        $("#authRegisterSwitch").classList.toggle("hidden",adminLogin);
+        $("#authRouteSwitch").classList.toggle("hidden",register);
+        $("#authRouteToggle").textContent=adminLogin?"Member sign in":"Administrator sign in";
         $("#authName").required=register;
         $("#authConfirmPassword").required=register;
         $("#authPassword").autocomplete=register?"new-password":"current-password";
@@ -151,7 +155,7 @@
         $("#authSwitchText").textContent=register?"Already have an account?":"New to GymCare?";
         $("#authModeToggle").textContent=register?"Sign in":"Create an account";
         $("#authMessage").textContent="";
-        if(updateHash) window.history.replaceState({}, "", register?"#/register":"#/login");
+        if(updateHash) window.history.replaceState({}, "", register?"#/register":adminLogin?"#/admin-login":"#/login");
       }
       function showAuth(message="", mode=null) {
         $("#authView").classList.remove("hidden");
@@ -1384,6 +1388,13 @@
         submit.textContent="Signing in…";
         try {
           const result=await login(email,password);
+          const adminLogin=window.location.hash==="#/admin-login";
+          if ((result.user.role==="admin")!==adminLogin) {
+            window.GymCareApi.clearToken();
+            throw new Error(adminLogin
+              ? "This sign-in page is for administrators. Use the member sign-in instead."
+              : "Administrator accounts must use the administrator sign-in page.");
+          }
           currentUser=result.user; state.role=result.user.role;
           state.authenticated=true;
           if(state.role==="member") {
@@ -1439,8 +1450,10 @@
         }
       }
       function logout(message="") {
+        const loginRoute=state.role==="admin"?"#/admin-login":"#/login";
         window.GymCareApi?.clearToken();
         state.authenticated=false; state.role=null; currentUser=null;
+        window.history.replaceState({}, "", loginRoute);
         persist(); showAuth(message);
       }
 
@@ -1752,6 +1765,11 @@
         });
         $("#authModeToggle").addEventListener("click",()=>{
           setAuthMode(authMode==="register"?"login":"register");
+        });
+        $("#authRouteToggle").addEventListener("click",()=>{
+          const adminLogin=window.location.hash!=="#/admin-login";
+          window.history.replaceState({}, "", adminLogin?"#/admin-login":"#/login");
+          setAuthMode("login",false);
         });
         $("#authForm").addEventListener("submit",event=>{
           event.preventDefault();
