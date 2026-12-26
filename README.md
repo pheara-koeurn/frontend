@@ -46,9 +46,32 @@ npx http-server . -p 8080
 
 Set the API meta tag to `http://localhost:3000/api/v1` if the API runs on the host.
 
-## Production (Ubuntu / split servers)
+## Deploy to Ubuntu
 
-1. Deploy this folder to `/var/www/gymcare/frontend`
-2. Install `nginx.ubuntu.conf` as the site config (update upstream API host)
-3. `sudo nginx -t && sudo systemctl reload nginx`
-4. Prefer HTTPS with a real domain before handling real member data
+The production Nginx config serves the frontend from `54.252.186.99` and proxies
+`/api/` requests to the backend at `16.176.98.40:3000`. The browser uses the
+same-origin `/api/v1` URL, so the API does not need to allow browser CORS from
+the frontend host.
+
+On the frontend server, allow inbound HTTP (port 80) in its firewall/security
+group. Allow backend port 3000 from the frontend server only; do not expose the
+API port publicly. Then run:
+
+```bash
+sudo apt update
+sudo apt install -y nginx git
+sudo mkdir -p /var/www/gymcare
+sudo chown "$USER:$USER" /var/www/gymcare
+git clone --branch main --depth 1 https://github.com/pheara-koeurn/frontend.git /var/www/gymcare/frontend
+sudo cp /var/www/gymcare/frontend/nginx.ubuntu.conf /etc/nginx/sites-available/gymcare-frontend
+sudo ln -sfn /etc/nginx/sites-available/gymcare-frontend /etc/nginx/sites-enabled/gymcare-frontend
+sudo nginx -t
+sudo systemctl enable --now nginx
+sudo systemctl reload nginx
+```
+
+Visit `http://54.252.186.99`. To deploy later changes, run
+`git pull --ff-only origin main` in `/var/www/gymcare/frontend`, then validate
+and reload Nginx with `sudo nginx -t && sudo systemctl reload nginx`.
+
+Use a domain with HTTPS before handling real member data.
